@@ -285,9 +285,9 @@ function loopCam(){
   }
 
   if(autoRunning && !detectionCooldown && found.length>0){
-    // pick the largest cluster / first
-    const det=found[0];
-    triggerAuto(det.cd.name);
+    // prefer detections in the lower half (zona de recogida)
+    const pick = found.find(f=>f.y > h*0.45) || found[0];
+    triggerAuto(pick.cd.name);
   }
   requestAnimationFrame(loopCam);
 }
