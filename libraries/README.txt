@@ -1,0 +1,1 @@
+Libreria ESP32Servo (descargada de https://github.com/madhephaestus/ESP32Servo). Instalar en Arduino IDE: Sketch -> Include Library -> Add .ZIP Library -> seleccionar este archivo. WiFi y WebServer vienen incluidas en el core ESP32 (instalar via Boards Manager).
