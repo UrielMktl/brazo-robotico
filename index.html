@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#00e676">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Brazo Robotico">
+<link rel="manifest" href="manifest.json">
+<title>Control Brazo Robotico - Camara</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Brazo Robotico</h1>
+  <div class="status" id="status">Desconectado</div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="manual">Manual</button>
+  <button class="tab" data-tab="auto">Automatico (Camara)</button>
+  <button class="tab" data-tab="config">Configuracion</button>
+</nav>
+
+<main>
+  <!-- MANUAL -->
+  <section id="tab-manual" class="tabpane active">
+    <div class="card">
+      <h3>Conexion ESP32</h3>
+      <label>IP del ESP32</label>
+      <input id="ip" value="192.168.4.1" />
+      <button id="btnTest">Probar conexion</button>
+    </div>
+    <div id="servos"></div>
+    <div class="card">
+      <h3>Acciones rapidas</h3>
+      <button id="btnHome">Home</button>
+      <button id="btnOpen">Abrir pinza</button>
+      <button id="btnClose">Cerrar pinza</button>
+    </div>
+  </section>
+
+  <!-- AUTO -->
+  <section id="tab-auto" class="tabpane">
+    <div class="card">
+      <div class="camwrap">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="overlay"></canvas>
+      </div>
+      <div class="row">
+        <button id="btnStartCam">Iniciar camara</button>
+        <button id="btnStopCam">Detener</button>
+      </div>
+      <div class="row">
+        <button id="btnAutoToggle">Iniciar AUTO</button>
+        <span id="autoState">AUTO: OFF</span>
+      </div>
+      <p class="hint">Toca la pantalla sobre una tapita para calibrar su color. El sistema detecta rojo, azul, verde y amarillo.</p>
+      <div id="detections"></div>
+    </div>
+  </section>
+
+  <!-- CONFIG -->
+  <section id="tab-config" class="tabpane">
+    <div class="card">
+      <h3>Presets (angulos)</h3>
+      <p class="hint">Mueve los servos en Manual y guarda la posicion actual como preset.</p>
+      <div id="presets"></div>
+    </div>
+    <div class="card">
+      <h3>Colores detectables</h3>
+      <div id="colors"></div>
+    </div>
+    <div class="card">
+      <h3>Exportar / Importar</h3>
+      <button id="btnExport">Exportar config</button>
+      <button id="btnImport">Importar config</button>
+      <textarea id="cfgText" rows="6"></textarea>
+    </div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+<script>
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>

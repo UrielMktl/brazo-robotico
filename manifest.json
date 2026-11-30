@@ -1,0 +1,10 @@
+{
+  "name": "Control Brazo Robotico",
+  "short_name": "BrazoRobot",
+  "description": "Control manual y automatico con camara para brazo robotico ESP32",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#00e676",
+  "orientation": "portrait"
+}
