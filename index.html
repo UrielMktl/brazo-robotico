@@ -12,12 +12,23 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div id="loginOverlay" class="loginoverlay">
+  <div class="card">
+    <h3>Iniciar sesion</h3>
+    <label>Usuario</label>
+    <input id="loginUser" autocomplete="username">
+    <label>Contrasena</label>
+    <input id="loginPass" type="password" autocomplete="current-password">
+    <button id="btnLogin">Entrar</button>
+    <div id="loginMsg" class="hint"></div>
+  </div>
+</div>
 <header>
   <h1>Brazo Robotico</h1>
   <div class="status" id="status">Desconectado</div>
   <div class="downloadbar">
     <a href="brazo-robotico-offline.html" download>Descargar app (1 archivo)</a>
-    <a href="brazo-robotico-app.zip" download>Descargar paquete completo (ZIP)</a>
+    <a href="brazo-robotico-app.zip" download>Descargar paquete completo (ZIP)</a>`n    <a href="app-debug.apk" download>Descargar APK (Android)</a>
   </div>
 </header>
 
@@ -109,6 +120,15 @@
       <button id="btnSaveGripper">Guardar</button>
     </div>
     <div class="card">
+      <h3>Seguridad</h3>
+      <label>Usuario</label>
+      <input id="cfgUser" value="admin">
+      <label>Contrasena</label>
+      <input id="cfgPass" type="password" value="1234">
+      <button id="btnSaveAuth">Guardar credenciales</button>
+      <button id="btnLogout">Cerrar sesion</button>
+    </div>
+    <div class="card">
       <h3>Exportar / Importar</h3>
       <button id="btnExport">Exportar config</button>
       <button id="btnImport">Importar config</button>
@@ -123,3 +143,4 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js').ca
 </script>
 </body>
 </html>
+

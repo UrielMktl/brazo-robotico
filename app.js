@@ -29,6 +29,7 @@ let posCalib = []; // {x,y,base,mano1,mano2}
 let gripperCalib = {smallW:40, smallAng:20, largeW:80, largeAng:60};
 let aimMode = "largest"; // largest | center
 let lastDetection = null;
+let auth = {user:"admin", pass:"1234"};
 
 // load config
 function loadConfig(){
@@ -46,6 +47,7 @@ function loadConfig(){
       if(Array.isArray(c.posCalib)) posCalib = c.posCalib;
       if(c.gripperCalib) gripperCalib = c.gripperCalib;
       if(c.aimMode) aimMode = c.aimMode;
+      if(c.auth) auth = c.auth;
     }
   }catch(e){}
   if(!presets.home) presets.home = {1:90,2:45,3:90,4:45};
@@ -65,7 +67,7 @@ function loadConfig(){
   }
 }
 function saveConfig(){
-  localStorage.setItem("brazo_config_v2", JSON.stringify({ip, servos, presets, colorModels, hueTolerance, minSaturation, minValue, posCalib, gripperCalib, aimMode}));
+  localStorage.setItem("brazo_config_v2", JSON.stringify({ip, servos, presets, colorModels, hueTolerance, minSaturation, minValue, posCalib, gripperCalib, aimMode, auth}));
 }
 
 // ===== Color helpers (HSV) =====
@@ -343,6 +345,30 @@ document.querySelectorAll(".tab").forEach(t=>{
 
 // ===== Init =====
 loadConfig();
+
+// login
+const loginOverlayEl=document.getElementById("loginOverlay");
+function hideLogin(){ if(loginOverlayEl) loginOverlayEl.style.display="none"; }
+function showLogin(){ if(loginOverlayEl) loginOverlayEl.style.display="flex"; }
+if(localStorage.getItem("brazo_auth")==="ok"){ hideLogin(); } else { showLogin(); }
+document.getElementById("btnLogin")?.addEventListener("click",()=>{
+  const u=document.getElementById("loginUser").value;
+  const p=document.getElementById("loginPass").value;
+  if(u===auth.user && p===auth.pass){ localStorage.setItem("brazo_auth","ok"); hideLogin(); document.getElementById("loginMsg").textContent=""; }
+  else { document.getElementById("loginMsg").textContent="Credenciales incorrectas"; }
+});
+document.getElementById("loginPass")?.addEventListener("keydown",e=>{ if(e.key==="Enter") document.getElementById("btnLogin").click(); });
+
+// cfg auth
+const cu=document.getElementById("cfgUser"), cp=document.getElementById("cfgPass");
+if(cu){ cu.value=auth.user; cp.value=auth.pass; }
+document.getElementById("btnSaveAuth")?.addEventListener("click",()=>{
+  auth.user=cu.value; auth.pass=cp.value; saveConfig(); alert("Credenciales guardadas");
+});
+document.getElementById("btnLogout")?.addEventListener("click",()=>{
+  localStorage.removeItem("brazo_auth"); showLogin();
+});
+
 document.getElementById("ip").value=ip;
 renderServos();
 renderPresets();
