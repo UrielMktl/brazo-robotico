@@ -22,3 +22,6 @@ Control de un brazo robotico (ESP32 + 4 servos MG90S) desde el telefono:
 
 ## Repositorio / Pagina
 Publicado en GitHub Pages.
+
+## App Android
+Proyecto listo para compilar en Android Studio en la carpeta `android-app/`. Abrelo y genera el APK (Build -> Build APK). Incluye la app offline y permisos de camara.
