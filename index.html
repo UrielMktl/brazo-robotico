@@ -56,7 +56,13 @@
         <button id="btnAutoToggle">Iniciar AUTO</button>
         <span id="autoState">AUTO: OFF</span>
       </div>
-      <p class="hint">Toca la pantalla sobre una tapita para calibrar su color. El sistema detecta rojo, azul, verde y amarillo.</p>
+      <p class="hint">Toca la pantalla sobre una tapita para calibrar su color. El sistema detecta por HSV.</p>
+      <div class="row">
+        <label>Color a entrenar:</label>
+        <select id="trainColor"></select>
+        <button id="btnTrain">Entrenar</button>
+      </div>
+      <div id="trainStatus" class="hint">Entrenando: rojo</div>
       <div id="detections"></div>
     </div>
   </section>
