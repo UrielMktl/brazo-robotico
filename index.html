@@ -79,6 +79,32 @@
       <div id="colors"></div>
     </div>
     <div class="card">
+      <h3>Calibracion de posicion (tapitas en lugares diferentes)</h3>
+      <p class="hint">Mueve el brazo manualmente a la posicion de agarre, con la tapita visible. Luego pulsa "Capturar punto". Repite en 3+ posiciones distintas.</p>
+      <div class="row">
+        <select id="aimMode">
+          <option value="largest">Objetivo: mayor blob</option>
+          <option value="center">Objetivo: mas cercano al centro</option>
+        </select>
+        <button id="btnCapture">Capturar punto</button>
+      </div>
+      <div id="calibInfo" class="hint"></div>
+      <div id="calibList"></div>
+    </div>
+    <div class="card">
+      <h3>Calibracion de pinza (tamanos diferentes)</h3>
+      <p class="hint">Define ancho de blob (px) y angulo de pinza para tapita pequena y grande.</p>
+      <div class="row">
+        <label>Pequena ancho px</label><input id="gSmallW" type="number" value="40">
+        <label>angulo</label><input id="gSmallA" type="number" value="20">
+      </div>
+      <div class="row">
+        <label>Grande ancho px</label><input id="gLargeW" type="number" value="80">
+        <label>angulo</label><input id="gLargeA" type="number" value="60">
+      </div>
+      <button id="btnSaveGripper">Guardar</button>
+    </div>
+    <div class="card">
       <h3>Exportar / Importar</h3>
       <button id="btnExport">Exportar config</button>
       <button id="btnImport">Importar config</button>

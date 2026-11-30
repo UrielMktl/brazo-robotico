@@ -24,6 +24,11 @@ let hueTolerance = 18; // degrees
 let minSaturation = 0.25;
 let minValue = 0.2;
 let minBlobCells = 3;
+// calibration for variable positions/sizes
+let posCalib = []; // {x,y,base,mano1,mano2}
+let gripperCalib = {smallW:40, smallAng:20, largeW:80, largeAng:60};
+let aimMode = "largest"; // largest | center
+let lastDetection = null;
 
 // load config
 function loadConfig(){
@@ -38,6 +43,9 @@ function loadConfig(){
       if(typeof c.hueTolerance==="number") hueTolerance = c.hueTolerance;
       if(typeof c.minSaturation==="number") minSaturation = c.minSaturation;
       if(typeof c.minValue==="number") minValue = c.minValue;
+      if(Array.isArray(c.posCalib)) posCalib = c.posCalib;
+      if(c.gripperCalib) gripperCalib = c.gripperCalib;
+      if(c.aimMode) aimMode = c.aimMode;
     }
   }catch(e){}
   if(!presets.home) presets.home = {1:90,2:45,3:90,4:45};
@@ -57,7 +65,7 @@ function loadConfig(){
   }
 }
 function saveConfig(){
-  localStorage.setItem("brazo_config_v2", JSON.stringify({ip, servos, presets, colorModels, hueTolerance, minSaturation, minValue}));
+  localStorage.setItem("brazo_config_v2", JSON.stringify({ip, servos, presets, colorModels, hueTolerance, minSaturation, minValue, posCalib, gripperCalib, aimMode}));
 }
 
 // ===== Color helpers (HSV) =====
@@ -115,6 +123,81 @@ async function irA(pos, delay=350){
   }
 }
 async function home(){ await irA(presets.home); }
+
+// ===== Affine mapping from image (x,y) to servo angles =====
+function solveLinear3(A, b){
+  // A: 3x3, b: length3. Gaussian elimination.
+  const M = A.map((row,i)=>row.concat(b[i]));
+  const n=3;
+  for(let col=0;col<n;col++){
+    // pivot
+    let piv=-1, best=1e-9;
+    for(let r=col;r<n;r++){ if(Math.abs(M[r][col])>best){best=Math.abs(M[r][col]);piv=r;} }
+    if(piv===-1) return null;
+    if(piv!==col){ const tmp=M[col]; M[col]=M[piv]; M[piv]=tmp; }
+    const pv=M[col][col];
+    for(let j=col;j<=n;j++) M[col][j]/=pv;
+    for(let r=0;r<n;r++){
+      if(r===col) continue;
+      const f=M[r][col];
+      for(let j=col;j<=n;j++) M[r][j]-=f*M[col][j];
+    }
+  }
+  return [M[0][n], M[1][n], M[2][n]];
+}
+function affineCoeffs(pts, key){
+  // pts: array {x,y}+angle via pts[i][key]. Returns [a,b,c] for a*x+b*y+c
+  if(pts.length<3) return null;
+  let Sxx=0,Sxy=0,Sx=0, Syy=0,Sy=0, n=pts.length;
+  let Sxz=0,Syz=0,Sz=0;
+  for(const p of pts){
+    Sxx+=p.x*p.x; Sxy+=p.x*p.y; Sx+=p.x;
+    Syy+=p.y*p.y; Sy+=p.y;
+    const z=p[key];
+    Sxz+=p.x*z; Syz+=p.y*z; Sz+=z;
+  }
+  const A=[[Sxx,Sxy,Sx],[Sxy,Syy,Sy],[Sx,Sy,n]];
+  const b=[Sxz,Syz,Sz];
+  return solveLinear3(A,b);
+}
+function predictAngles(x,y){
+  const cb=affineCoeffs(posCalib,"base");
+  const c1=affineCoeffs(posCalib,"mano1");
+  const c2=affineCoeffs(posCalib,"mano2");
+  if(!cb||!c1||!c2) return null;
+  const base = cb[0]*x + cb[1]*y + cb[2];
+  const mano1 = c1[0]*x + c1[1]*y + c1[2];
+  const mano2 = c2[0]*x + c2[1]*y + c2[2];
+  return {1:Math.round(base),2:Math.round(mano1),3:Math.round(mano2)};
+}
+function gripperForWidth(w){
+  const {smallW,smallAng,largeW,largeAng}=gripperCalib;
+  if(largeW===smallW) return smallAng;
+  const t=(w-smallW)/(largeW-smallW);
+  const ang=smallAng + t*(largeAng-smallAng);
+  return Math.round(Math.max(0,Math.min(80,ang)));
+}
+
+// capture calibration point
+function captureCalibPoint(){
+  if(!lastDetection){ alert("No hay deteccion. Apunta la camara a una tapita."); return; }
+  const d=lastDetection;
+  const pos={};
+  servos.forEach(s=>pos[s.id]=s.val);
+  posCalib.push({x:d.cx, y:d.cy, base:pos[1], mano1:pos[2], mano2:pos[3], size:d.size, width:d.width});
+  saveConfig();
+  renderCalib();
+}
+function renderCalib(){
+  const cont=document.getElementById("calibList");
+  if(!cont) return;
+  cont.innerHTML = posCalib.map((p,i)=>`<div class="det">#${i+1}: img(${p.x|0},${p.y|0}) → base ${p.base}, mano1 ${p.mano1}, mano2 ${p.mano2} <button data-del="${i}">x</button></div>`).join("");
+  cont.querySelectorAll("button[data-del]").forEach(b=>{
+    b.addEventListener("click",()=>{ posCalib.splice(+b.dataset.del,1); saveConfig(); renderCalib(); });
+  });
+  const info=document.getElementById("calibInfo");
+  if(info) info.textContent = "Puntos: "+posCalib.length + (posCalib.length>=3?" (mapeo activo)":" (necesitas >=3)");
+}
 
 // ===== UI Manual =====
 function renderServos(){
@@ -264,6 +347,20 @@ document.getElementById("ip").value=ip;
 renderServos();
 renderPresets();
 renderColors();
+// aim mode
+const aimSel=document.getElementById("aimMode");
+if(aimSel){ aimSel.value=aimMode; aimSel.addEventListener("change",e=>{aimMode=e.target.value; saveConfig();}); }
+document.getElementById("btnCapture")?.addEventListener("click", captureCalibPoint);
+// gripper calib
+const gs=document.getElementById("gSmallW"), ga=document.getElementById("gSmallA");
+const gl=document.getElementById("gLargeW"), gla=document.getElementById("gLargeA");
+if(gs){ gs.value=gripperCalib.smallW; ga.value=gripperCalib.smallAng; gl.value=gripperCalib.largeW; gla.value=gripperCalib.largeAng; }
+document.getElementById("btnSaveGripper")?.addEventListener("click",()=>{
+  gripperCalib.smallW=+gs.value; gripperCalib.smallAng=+ga.value;
+  gripperCalib.largeW=+gl.value; gripperCalib.largeAng=+gla.value;
+  saveConfig(); alert("Guardado");
+});
+renderCalib();
 
 document.getElementById("ip").addEventListener("change",e=>{ip=e.target.value.trim(); saveConfig();});
 document.getElementById("btnTest").addEventListener("click", async ()=>{
@@ -360,21 +457,42 @@ function loopCam(){
     if(cell.color) clusters[cell.color].push(cell);
   });
 
-  // draw centroid per color
+  // draw centroid per color + bbox
   const detections=[];
   for(const name of COLOR_NAMES){
     const arr=clusters[name];
     if(arr.length>=minBlobCells){
       let sx=0,sy=0;
-      arr.forEach(cell=>{sx+=cell.x+cw/2; sy+=cell.y+ch/2;});
+      let minX=1e9,maxX=0,minY=1e9,maxY=0;
+      arr.forEach(cell=>{
+        sx+=cell.x+cw/2; sy+=cell.y+ch/2;
+        minX=Math.min(minX,cell.x); maxX=Math.max(maxX,cell.x+cw);
+        minY=Math.min(minY,cell.y); maxY=Math.max(maxY,cell.y+ch);
+      });
       const cx=sx/arr.length, cy=sy/arr.length;
-      detections.push({name, cx, cy, size:arr.length});
+      const bbox={minX,maxX,minY,maxY};
+      const width=maxX-minX, height=maxY-minY;
+      detections.push({name, cx, cy, size:arr.length, bbox, width, height});
       octx.strokeStyle=COLOR_HEX[name];
       octx.lineWidth=3;
-      octx.beginPath(); octx.arc(cx,cy,14,0,Math.PI*2); octx.stroke();
+      octx.strokeRect(minX,minY,width,height);
+      octx.beginPath(); octx.arc(cx,cy,6,0,Math.PI*2); octx.stroke();
       octx.fillStyle="#fff"; octx.font="bold 12px Arial";
       octx.fillText(name+" ("+arr.length+")", cx+16, cy);
     }
+  }
+  // choose target
+  if(detections.length){
+    let target;
+    if(aimMode==="center"){
+      const cx=w/2, cy=h/2;
+      target=detections.reduce((a,b)=> (Math.hypot(a.cx-cx,a.cy-cy) < Math.hypot(b.cx-cx,b.cy-cy))?a:b);
+    } else {
+      target=detections.reduce((a,b)=> a.size>=b.size?a:b);
+    }
+    lastDetection = target;
+  } else {
+    lastDetection = null;
   }
 
   // update detections text
@@ -417,13 +535,23 @@ async function triggerAuto(colorName){
   const det=document.getElementById("detections");
   det.innerHTML = `<div class="det">Detectado: ${colorName} → recogiendo...</div>` + det.innerHTML;
   try{
-    await irA(presets.pickApproach);
+    // compute approach angles from detection if calibrated
+    let pickAngles = null;
+    if(lastDetection){
+      pickAngles = predictAngles(lastDetection.cx, lastDetection.cy);
+    }
+    const approach = pickAngles ? {...pickAngles, 4: gripperForWidth(lastDetection.width)+20} : presets.pickApproach;
+    const grab = pickAngles ? {...pickAngles, 4: gripperForWidth(lastDetection.width)} : presets.pickGrab;
+    // open gripper before approach
+    await mover(4, 80);
+    await sleep(300);
+    await irA(approach);
     await sleep(600);
-    await irA(presets.pickGrab);
+    await irA(grab);
     await sleep(600);
-    await mover(4, 10); // cerrar
+    await mover(4, grab[4]); // cerrar
     await sleep(700);
-    await irA(presets.pickApproach);
+    await irA(approach);
     await sleep(600);
     const placeKey="place_"+colorName;
     if(presets[placeKey]) await irA(presets[placeKey]);
