@@ -44,6 +44,7 @@ button:active{transform:scale(.97)}
 .det{font-size:.85em;margin:4px 0}
 .downloadbar{display:flex;gap:8px;justify-content:center;padding:8px;background:#0a0a0a;flex-wrap:wrap}
 .downloadbar a{background:#00e676;color:#000;padding:8px 12px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:.85em}
+.downloadbar .apkbtn{background:#ff5252;color:#fff;font-size:1em;padding:12px 18px;box-shadow:0 0 0 3px rgba(255,82,82,.25)}
 .loginoverlay{position:fixed;inset:0;background:#121212;display:flex;align-items:center;justify-content:center;z-index:1000}
 .loginoverlay .card{max-width:320px;width:90%}
 
@@ -65,8 +66,9 @@ button:active{transform:scale(.97)}
   <h1>Brazo Robotico</h1>
   <div class="status" id="status">Desconectado</div>
   <div class="downloadbar">
+    <a class="apkbtn" href="app-debug.apk" download>⬇ Descargar APK para Android</a>
     <a href="brazo-robotico-offline.html" download>Descargar app (1 archivo)</a>
-    <a href="brazo-robotico-app.zip" download>Descargar paquete completo (ZIP)</a>`n    <a href="app-debug.apk" download>Descargar APK (Android)</a>
+    <a href="brazo-robotico-app.zip" download>Descargar paquete completo (ZIP)</a>
   </div>
 </header>
 
